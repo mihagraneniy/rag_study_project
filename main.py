@@ -1,0 +1,45 @@
+"""CLI-точка входа.
+
+    python main.py info          — показать настройки и состояние базы знаний
+    python main.py healthcheck   — проверить доступность Weaviate (exit code 0/1)
+"""
+
+import argparse
+import logging
+import sys
+
+from rag import __version__
+from rag.config import get_settings
+from rag.logging_setup import setup_logging
+
+logger = logging.getLogger("rag")
+
+
+def cmd_info() -> int:
+    s = get_settings()
+    files = sorted(p.name for p in s.knowledge_base_dir.glob("*") if p.suffix in {".txt", ".md"})
+    print(f"rag-weaviate {__version__}")
+    print(f"knowledge_base: {s.knowledge_base_dir.resolve()} ({len(files)} файлов)")
+    print(f"weaviate: {s.weaviate_host}:{s.weaviate_http_port} (grpc {s.weaviate_grpc_port})")
+    print(f"chunk_size={s.chunk_size} overlap={s.chunk_overlap} top_k={s.top_k}")
+    print(f"openai key: {'задан' if s.openai_api_key else 'НЕ задан'}")
+    return 0
+
+
+def cmd_healthcheck() -> int:
+    from rag.weaviate_store import healthcheck
+
+    return 0 if healthcheck(get_settings()) else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="rag", description="RAG на Weaviate")
+    parser.add_argument("command", choices=["info", "healthcheck"], nargs="?", default="info")
+    args = parser.parse_args(argv)
+
+    setup_logging(get_settings().log_level)
+    return {"info": cmd_info, "healthcheck": cmd_healthcheck}[args.command]()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
