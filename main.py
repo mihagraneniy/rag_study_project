@@ -1,7 +1,8 @@
 """CLI-точка входа.
 
-    python main.py info          — показать настройки и состояние базы знаний
-    python main.py healthcheck   — проверить доступность Weaviate (exit code 0/1)
+    python main.py info              — показать настройки и состояние базы знаний
+    python main.py healthcheck       — проверить доступность Weaviate (exit code 0/1)
+    python main.py serve [--reload]  — запустить HTTP API (FastAPI) для фронтенда
 """
 
 import argparse
@@ -32,12 +33,25 @@ def cmd_healthcheck() -> int:
     return 0 if healthcheck(get_settings()) else 1
 
 
+def cmd_serve(reload: bool) -> int:
+    import uvicorn
+
+    s = get_settings()
+    uvicorn.run("rag.api:app", host=s.api_host, port=s.api_port, reload=reload)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rag", description="RAG на Weaviate")
-    parser.add_argument("command", choices=["info", "healthcheck"], nargs="?", default="info")
+    parser.add_argument(
+        "command", choices=["info", "healthcheck", "serve"], nargs="?", default="info"
+    )
+    parser.add_argument("--reload", action="store_true", help="автоперезапуск API (dev)")
     args = parser.parse_args(argv)
 
     setup_logging(get_settings().log_level)
+    if args.command == "serve":
+        return cmd_serve(args.reload)
     return {"info": cmd_info, "healthcheck": cmd_healthcheck}[args.command]()
 
 

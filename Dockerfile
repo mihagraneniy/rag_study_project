@@ -18,4 +18,5 @@ RUN useradd --create-home --uid 1000 app && chown -R app /app
 USER app
 
 ENTRYPOINT ["python", "main.py"]
-CMD ["info"]
+EXPOSE 8000
+CMD ["serve"]

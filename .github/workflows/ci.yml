@@ -11,78 +11,98 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  API_IMAGE_NAME: ghcr.io/${{ github.repository }}
+  WEB_IMAGE_NAME: ghcr.io/${{ github.repository }}-web
+
 jobs:
-  test:
-    name: Lint & tests
+  backend:
+    name: Backend lint & tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
-
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -v
 
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build   # включает проверку типов TypeScript
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
   docker:
-    name: Docker build, smoke-run & publish
-    needs: test
+    name: Docker images, full-stack smoke test & publish
+    needs: [backend, frontend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
-
       - uses: docker/setup-buildx-action@v3
 
-      # 1. Собираем образ и загружаем в локальный docker раннера
-      - name: Build image
+      # 1. Собираем оба образа в локальный docker раннера
+      - name: Build API image
         uses: docker/build-push-action@v6
         with:
           context: .
           load: true
-          tags: rag-weaviate:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: rag-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
 
-      # 2. Крутим образ: без Weaviate и рядом с живым Weaviate
-      - name: Run image (info)
-        run: docker run --rm rag-weaviate:ci info
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          load: true
+          tags: rag-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
 
-      - name: Start Weaviate
-        run: docker compose up -d --wait weaviate
-
-      - name: Run image against Weaviate (healthcheck)
+      # 2. Поднимаем весь стек ровно так, как на машине разработчика
+      - name: Start stack (weaviate + api + web)
         env:
-          APP_IMAGE: rag-weaviate:ci
-        run: docker compose --profile app run --rm app healthcheck
+          API_IMAGE: rag-api:ci
+          WEB_IMAGE: rag-web:ci
+        run: docker compose up -d --wait --wait-timeout 180
 
-      - name: Weaviate logs on failure
+      - name: Smoke test через фронтенд
+        run: |
+          set -eux
+          curl -fsS http://localhost:3000/ | grep -q "RAG"
+          curl -fsS http://localhost:3000/api/health | tee /dev/stderr | grep -q '"weaviate":true'
+          curl -fsS -X POST http://localhost:3000/api/ask \
+            -H 'content-type: application/json' -d '{"question":"ping"}' | grep -q '"grounded"'
+
+      - name: Logs on failure
         if: failure()
-        run: docker compose logs weaviate
+        run: docker compose logs
 
-      - name: Stop Weaviate
+      - name: Stop stack
         if: always()
         run: docker compose down -v
 
-      # 3. Публикуем в GitHub Container Registry (только push в main и теги)
-      - name: Image metadata
-        id: meta
-        if: github.event_name == 'push'
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,prefix=sha-
-            type=semver,pattern={{version}}
-
+      # 3. Публикуем в GHCR (push в main и теги v*)
       - name: Log in to GHCR
         if: github.event_name == 'push'
         uses: docker/login-action@v3
@@ -91,12 +111,44 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push image
+      - name: API image metadata
+        id: meta-api
+        if: github.event_name == 'push'
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.API_IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+
+      - name: Web image metadata
+        id: meta-web
+        if: github.event_name == 'push'
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.WEB_IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+
+      - name: Push API image
         if: github.event_name == 'push'
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+          cache-from: type=gha,scope=api
+
+      - name: Push web image
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha,scope=web

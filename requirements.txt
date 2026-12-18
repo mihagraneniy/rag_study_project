@@ -2,3 +2,5 @@ weaviate-client>=4.23,<5
 openai>=1.50,<3
 pydantic>=2.7,<3
 pydantic-settings>=2.4,<3
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1

@@ -1,3 +1,9 @@
+# Весь стек из готовых образов GHCR:
+#   docker compose up -d --pull always
+# UI: http://localhost:3000   API: http://localhost:8000/docs   Weaviate: http://localhost:8080
+# Разработка из исходников — см. docker-compose.dev.yml
+name: rag
+
 services:
   weaviate:
     image: cr.weaviate.io/semitechnologies/weaviate:1.39.0
@@ -21,10 +27,11 @@ services:
       retries: 20
     restart: unless-stopped
 
-  app:
-    build: .
-    image: ${APP_IMAGE:-rag-weaviate:local}
-    profiles: ["app"]   # не стартует по `docker compose up`, только через `run`
+  api:
+    image: ${API_IMAGE:-ghcr.io/mihagraneniy/rag_study_project:latest}
+    command: ["serve"]
+    ports:
+      - "8000:8000"
     env_file:
       - path: .env
         required: false
@@ -35,6 +42,39 @@ services:
     depends_on:
       weaviate:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/mihagraneniy/rag_study_project-web:latest}
+    ports:
+      - "3000:3000"
+    environment:
+      API_URL: http://api:8000
+      HOSTNAME: 0.0.0.0
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
 
 volumes:
   weaviate_data:

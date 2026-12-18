@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     top_k: int = 5
     min_relevance: float = 0.3
 
+    # HTTP API
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
+
     log_level: str = "INFO"
 
 
