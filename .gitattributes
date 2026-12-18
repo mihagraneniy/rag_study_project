@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.bat text eol=crlf
+# документы базы знаний храним байт в байт (кодировки и CRLF — тестовые данные для очистки)
+knowledge_base/** -text
