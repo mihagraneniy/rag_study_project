@@ -30,26 +30,42 @@ docker compose up -d --pull always
 > `ghcr.io/mihagraneniy/rag_study_project-web` (UI). Если пакеты приватные,
 > сначала `docker login ghcr.io` с Personal Access Token (scope `read:packages`).
 
-## Разработка
+## Разработка (всё в Docker)
 
-Всё собирается из исходников, правки подхватываются без перезапуска:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
-
-- `rag/`, `main.py` — uvicorn `--reload` перезапускает API;
-- `frontend/` — hot reload Next.js (`next dev`).
-
-Без Docker:
+На машине нужны только **Docker** (Docker Desktop на Windows/macOS) и редактор.
+Python, Node.js и Weaviate живут в контейнерах.
 
 ```bash
-python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-docker compose up -d weaviate
-python main.py serve --reload                     # API на :8000
-cd frontend && npm install && npm run dev         # UI на :3000 (API_URL по умолчанию localhost:8000)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait
 ```
+
+- UI — http://localhost:3000 (hot reload при правках в `frontend/`)
+- API — http://localhost:8000/docs (uvicorn перезапускается при правках в `rag/`, `main.py`)
+- Weaviate — http://localhost:8080
+
+Чтобы не писать `-f … -f …` каждый раз, задайте в терминале один раз:
+
+```powershell
+$env:COMPOSE_FILE = "docker-compose.yml,docker-compose.dev.yml"; $env:COMPOSE_PATH_SEPARATOR = ","
+```
+
+Дальше просто `docker compose …`:
+
+| Что | Команда |
+|---|---|
+| поднять / пересобрать | `docker compose up --build -d --wait` |
+| остановить | `docker compose down` |
+| логи API | `docker compose logs -f api` |
+| тесты | `docker compose run --rm --no-deps --entrypoint python api -m pytest -v` |
+| линтер, как в CI | `docker compose run --rm --no-deps --entrypoint sh api -c "ruff check . && ruff format --check ."` |
+| автоформат | `docker compose run --rm --no-deps --entrypoint sh api -c "ruff check --fix . && ruff format ."` |
+| CLI | `docker compose run --rm api info` |
+| shell в контейнере | `docker compose run --rm --no-deps --entrypoint bash api` |
+
+В VS Code всё это есть в **Terminal → Run Task → «Dev: …»**, `Ctrl+Shift+B` — «Dev: up».
+
+После изменения `requirements*.txt` — `docker compose up --build -d` (или задача «Dev: rebuild from scratch»).
+После `git pull` с новыми npm-пакетами контейнер UI сам выполнит `npm ci` при старте.
 
 ## Структура
 
@@ -70,8 +86,9 @@ frontend/               Next.js: одна страница + прокси /api/*
 knowledge_base/         документы базы знаний (.txt, .md)
 tests/
 docker-compose.yml      весь стек из готовых образов GHCR
-docker-compose.dev.yml  override для разработки (сборка из исходников, hot reload)
-Dockerfile              образ API
+docker-compose.dev.yml  override для разработки: сборка из исходников, hot reload, тесты в контейнере
+Dockerfile              образ API: цели dev (с pytest/ruff) и prod (по умолчанию)
+.vscode/tasks.json      задачи «Dev: …» для VS Code
 .github/workflows/ci.yml
 ```
 

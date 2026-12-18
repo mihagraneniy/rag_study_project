@@ -1,14 +1,22 @@
-# Разработка: всё собирается из исходников, код подхватывается на лету.
+# Разработка целиком в Docker: на машине нужны только Docker и редактор.
+#
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-# Правки в rag/ и main.py -> uvicorn перезапускается; правки в frontend/ -> hot reload Next.js.
+#
+# UI: http://localhost:3000   API: http://localhost:8000/docs   Weaviate: http://localhost:8080
+# Правки в rag/, main.py -> uvicorn перезапускается сам; правки в frontend/ -> hot reload Next.js.
+# Тесты и линтер тоже в контейнере (см. README или задачи VS Code «Dev: …»).
 services:
   api:
-    build: .
+    build:
+      context: .
+      target: dev
     image: rag-api:dev
     command: ["serve", "--reload"]
     volumes:
       - ./rag:/app/rag
       - ./main.py:/app/main.py
+      - ./tests:/app/tests
+      - ./pyproject.toml:/app/pyproject.toml:ro
       - ./knowledge_base:/app/knowledge_base:ro
     environment:
       WATCHFILES_FORCE_POLLING: "true"   # bind mount с Windows не шлёт inotify
@@ -16,7 +24,13 @@ services:
   web:
     image: node:24-alpine
     working_dir: /app
-    command: sh -c "npm ci --no-audit --no-fund && npx next dev --hostname 0.0.0.0 --port 3000"
+    # npm ci только когда package-lock.json новее установленного (первый запуск, git pull)
+    command:
+      - sh
+      - -c
+      - >-
+        { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund; }
+        && exec npx next dev --hostname 0.0.0.0 --port 3000
     volumes:
       - ./frontend:/app
       - web_node_modules:/app/node_modules   # node_modules живут в контейнере, не на хосте

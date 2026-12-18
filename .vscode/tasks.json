@@ -1,65 +1,89 @@
 {
+  // Вся разработка в Docker. Запуск: Terminal -> Run Task -> «Dev: …»
+  // (или Ctrl+Shift+B — «Dev: up»). На машине нужен только Docker.
   "version": "2.0.0",
+  "options": {
+    "env": {
+      "COMPOSE_FILE": "docker-compose.yml,docker-compose.dev.yml",
+      "COMPOSE_PATH_SEPARATOR": ","
+    }
+  },
   "tasks": [
     {
-      "label": "Setup: backend (.venv + зависимости)",
+      "label": "Dev: up",
+      "detail": "Weaviate + API + UI с автоперезагрузкой; UI http://localhost:3000",
       "type": "shell",
-      "windows": {
-        "command": "if (-not (Test-Path .venv)) { python -m venv .venv }; .venv\\Scripts\\python -m pip install -r requirements-dev.txt"
-      },
-      "command": "[ -d .venv ] || python3 -m venv .venv; .venv/bin/python -m pip install -r requirements-dev.txt",
+      "command": "docker compose up --build -d --wait --wait-timeout 300; docker compose ps",
+      "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
     {
-      "label": "Setup: frontend (npm ci)",
+      "label": "Dev: down",
       "type": "shell",
-      "command": "npm ci",
-      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "command": "docker compose down",
       "problemMatcher": []
     },
     {
-      "label": "Ensure: frontend deps",
-      "detail": "npm ci, только если node_modules нет или package-lock.json новее (после git pull)",
+      "label": "Dev: logs (API)",
       "type": "shell",
-      "windows": {
-        "command": "if (-not (Test-Path node_modules\\.package-lock.json) -or ((Get-Item package-lock.json).LastWriteTime -gt (Get-Item node_modules\\.package-lock.json).LastWriteTime)) { npm ci --no-audit --no-fund } else { 'frontend deps up to date' }"
-      },
-      "command": "[ node_modules/.package-lock.json -nt package-lock.json ] && echo 'frontend deps up to date' || npm ci --no-audit --no-fund",
-      "options": { "cwd": "${workspaceFolder}/frontend" },
-      "presentation": { "reveal": "silent" },
+      "command": "docker compose logs -f --tail 100 api",
+      "isBackground": true,
       "problemMatcher": []
     },
     {
-      "label": "Setup: всё",
-      "dependsOn": ["Setup: backend (.venv + зависимости)", "Setup: frontend (npm ci)"],
+      "label": "Dev: logs (всё)",
+      "type": "shell",
+      "command": "docker compose logs -f --tail 50",
+      "isBackground": true,
       "problemMatcher": []
     },
     {
-      "label": "Tests: pytest",
+      "label": "Dev: tests (pytest)",
       "type": "shell",
-      "windows": { "command": ".venv\\Scripts\\python -m pytest -v" },
-      "command": ".venv/bin/python -m pytest -v",
+      "command": "docker compose run --rm --no-deps --entrypoint python api -m pytest -v",
       "group": { "kind": "test", "isDefault": true },
       "problemMatcher": []
     },
     {
-      "label": "Lint: ruff",
+      "label": "Dev: lint (ruff check + format --check)",
+      "detail": "то же, что проверяет CI",
       "type": "shell",
-      "windows": { "command": ".venv\\Scripts\\ruff check . ; .venv\\Scripts\\ruff format --check ." },
-      "command": ".venv/bin/ruff check . && .venv/bin/ruff format --check .",
+      "command": "docker compose run --rm --no-deps --entrypoint sh api -c \"ruff check . && ruff format --check .\"",
       "problemMatcher": []
     },
     {
-      "label": "Docker: Weaviate up",
+      "label": "Dev: format (ruff format + fix)",
+      "detail": "исправляет файлы в rag/, tests/, main.py",
       "type": "shell",
-      "command": "docker compose up -d --wait weaviate",
+      "command": "docker compose run --rm --no-deps --entrypoint sh api -c \"ruff check --fix . && ruff format .\"",
       "problemMatcher": []
     },
     {
-      "label": "Docker: весь стек (dev)",
+      "label": "Dev: CLI load",
+      "detail": "python main.py load внутри контейнера API",
       "type": "shell",
-      "command": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
-      "isBackground": true,
+      "command": "docker compose run --rm api load",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: shell (API)",
+      "detail": "bash в контейнере API",
+      "type": "shell",
+      "command": "docker compose run --rm --no-deps --entrypoint bash api",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: rebuild from scratch",
+      "detail": "после смены requirements*.txt или если что-то сломалось",
+      "type": "shell",
+      "command": "docker compose down; docker compose build --no-cache api; docker compose up -d --wait --wait-timeout 300",
+      "problemMatcher": []
+    },
+    {
+      "label": "Prod-like: готовые образы из GHCR",
+      "type": "shell",
+      "command": "docker compose -f docker-compose.yml up -d --pull always --wait",
+      "options": { "env": { "COMPOSE_FILE": "docker-compose.yml" } },
       "problemMatcher": []
     }
   ]
