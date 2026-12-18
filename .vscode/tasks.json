@@ -18,6 +18,18 @@
       "problemMatcher": []
     },
     {
+      "label": "Ensure: frontend deps",
+      "detail": "npm ci, только если node_modules нет или package-lock.json новее (после git pull)",
+      "type": "shell",
+      "windows": {
+        "command": "if (-not (Test-Path node_modules\\.package-lock.json) -or ((Get-Item package-lock.json).LastWriteTime -gt (Get-Item node_modules\\.package-lock.json).LastWriteTime)) { npm ci --no-audit --no-fund } else { 'frontend deps up to date' }"
+      },
+      "command": "[ node_modules/.package-lock.json -nt package-lock.json ] && echo 'frontend deps up to date' || npm ci --no-audit --no-fund",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    },
+    {
       "label": "Setup: всё",
       "dependsOn": ["Setup: backend (.venv + зависимости)", "Setup: frontend (npm ci)"],
       "problemMatcher": []

@@ -17,6 +17,7 @@
       "request": "launch",
       "command": "npm run dev",
       "cwd": "${workspaceFolder}/frontend",
+      "preLaunchTask": "Ensure: frontend deps",
       "env": { "API_URL": "http://127.0.0.1:8000", "NEXT_TELEMETRY_DISABLED": "1" },
       "serverReadyAction": {
         "pattern": "Local:\\s+(https?://\\S+)",
