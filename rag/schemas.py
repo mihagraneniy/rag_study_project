@@ -1,5 +1,7 @@
 """Pydantic-схемы, которые ходят между этапами пайплайна."""
 
+from datetime import date
+
 from pydantic import BaseModel, Field
 
 
@@ -18,6 +20,13 @@ class Chunk(BaseModel):
     source_name: str
     chunk_id: int
     text: str
+
+    # Метаданные стенограмм встреч (для обычных документов остаются пустыми)
+    meeting_title: str | None = None
+    meeting_date: date | None = None
+    time_start: str | None = Field(default=None, description="Первый таймкод в чанке, чч:мм:сс")
+    time_end: str | None = Field(default=None, description="Последний таймкод в чанке")
+    speakers: list[str] = Field(default_factory=list)
 
 
 class RetrievedChunk(Chunk):

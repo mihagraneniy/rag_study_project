@@ -1,13 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import Dossier from "./Dossier";
+import Major, { type Mood } from "./Major";
 import type { RAGAnswer } from "./types";
+
+// Номер «дела» стабилен для одного и того же вопроса
+function caseNumber(text: string): string {
+  let h = 7;
+  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) % 99991;
+  return String(h).padStart(5, "0");
+}
 
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<RAGAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const mood: Mood = loading
+    ? "thinking"
+    : error
+      ? "shrug"
+      : result
+        ? result.grounded
+          ? "found"
+          : "shrug"
+        : "idle";
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
@@ -19,7 +38,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
       });
-      if (!r.ok) throw new Error(`API вернул ${r.status}`);
+      if (!r.ok) throw new Error(`штаб ответил кодом ${r.status}`);
       setResult((await r.json()) as RAGAnswer);
     } catch (err) {
       setResult(null);
@@ -31,49 +50,64 @@ export default function Home() {
 
   return (
     <main>
-      <h1>RAG по базе знаний</h1>
+      <header className="hero">
+        <div className="hero__portrait">
+          <Major mood={mood} />
+        </div>
+        <div className="hero__text">
+          <h1>Товарищ Майор</h1>
+          <p className="hero__motto">
+            Знает всё, что есть в деле.
+            <br />
+            Чего нет в деле — того не было.
+          </p>
+        </div>
+      </header>
 
-      <form onSubmit={ask}>
+      <form className="paper statement" onSubmit={ask}>
+        <label htmlFor="q" className="hand">
+          Изложите суть вопроса, гражданин:
+        </label>
         <textarea
+          id="q"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Задайте вопрос…"
+          placeholder="Например: какой у нас порядок оформления отпуска?"
           rows={3}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
           }}
         />
-        <button type="submit" disabled={loading || !question.trim()}>
-          {loading ? "Ищу…" : "Спросить"}
-        </button>
+        <div className="statement__footer">
+          <span className="hint">Ctrl+Enter — доложить без промедления</span>
+          <button type="submit" disabled={loading || !question.trim()}>
+            {loading ? "Листаю дело…" : "Доложить"}
+          </button>
+        </div>
       </form>
 
-      {error && <p className="error">{error}</p>}
+      {loading && <p className="status hand">Товарищ майор поднимает материалы…</p>}
 
-      {result && (
-        <section>
-          {!result.grounded && (
-            <p className="warn">Релевантного контекста не найдено — ответ не опирается на базу.</p>
-          )}
-          <p className="answer">{result.answer}</p>
-
-          {result.sources.length > 0 && (
-            <>
-              <h2>Источники</h2>
-              <ol className="sources">
-                {result.sources.map((s) => (
-                  <li key={`${s.document_id}-${s.chunk_id}`}>
-                    <div className="meta">
-                      {s.source_name} · чанк {s.chunk_id} · {s.score.toFixed(2)}
-                    </div>
-                    <div className="snippet">{s.text}</div>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-        </section>
+      {error && (
+        <p className="paper status status--error">
+          <b>Связь со штабом потеряна:</b> {error}
+        </p>
       )}
+
+      {result && !loading && (
+        <article className="folder">
+          <div className="folder__tab hand">Дело № {caseNumber(result.question)}</div>
+          <div className="folder__body">
+            <span className={`stamp ${result.grounded ? "stamp--ok" : "stamp--no"}`}>
+              {result.grounded ? "Подтверждено материалами" : "В деле не значится"}
+            </span>
+            <p className="folder__question">«{result.question}»</p>
+            <Dossier key={result.question + result.answer.length} result={result} />
+          </div>
+        </article>
+      )}
+
+      <footer className="hand">Все вопросы фиксируются. Исключительно в учебных целях.</footer>
     </main>
   );
 }
