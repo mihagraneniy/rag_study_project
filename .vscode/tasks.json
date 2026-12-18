@@ -1,0 +1,54 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Setup: backend (.venv + зависимости)",
+      "type": "shell",
+      "windows": {
+        "command": "if (-not (Test-Path .venv)) { python -m venv .venv }; .venv\\Scripts\\python -m pip install -r requirements-dev.txt"
+      },
+      "command": "[ -d .venv ] || python3 -m venv .venv; .venv/bin/python -m pip install -r requirements-dev.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup: frontend (npm ci)",
+      "type": "shell",
+      "command": "npm ci",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup: всё",
+      "dependsOn": ["Setup: backend (.venv + зависимости)", "Setup: frontend (npm ci)"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests: pytest",
+      "type": "shell",
+      "windows": { "command": ".venv\\Scripts\\python -m pytest -v" },
+      "command": ".venv/bin/python -m pytest -v",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint: ruff",
+      "type": "shell",
+      "windows": { "command": ".venv\\Scripts\\ruff check . ; .venv\\Scripts\\ruff format --check ." },
+      "command": ".venv/bin/ruff check . && .venv/bin/ruff format --check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: Weaviate up",
+      "type": "shell",
+      "command": "docker compose up -d --wait weaviate",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: весь стек (dev)",
+      "type": "shell",
+      "command": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}
