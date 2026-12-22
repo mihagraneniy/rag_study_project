@@ -19,3 +19,15 @@ export type RAGAnswer = {
   sources: Source[];
   grounded: boolean;
 };
+
+// Загрузка документов: POST /documents (multipart, поле files) и GET /documents
+export type DocumentInfo = {
+  document_id: string;
+  source_name: string;
+  length: number; // символов после очистки
+};
+
+export type UploadResult = {
+  accepted: DocumentInfo[];
+  rejected: { source_name: string; reason: string }[];
+};

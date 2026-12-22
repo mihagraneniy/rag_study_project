@@ -245,6 +245,87 @@ button:focus-visible, textarea:focus-visible { outline: 3px dashed var(--gold); 
 .sheet__toggle:hover:not(:disabled) { transform: none; text-decoration: underline; }
 .sheet__toggle:active:not(:disabled) { transform: none; box-shadow: none; }
 
+/* ——— вкладки ——— */
+.tabs { display: flex; gap: 6px; margin: 0 0 -3px 14px; position: relative; z-index: 1; }
+.tabs__tab {
+  font: 1.25rem/1 var(--hand);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  background: var(--kraft);
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 12px 14px 0 0;
+  box-shadow: none;
+  padding: 8px 18px 6px;
+  transform: none;
+  opacity: 0.75;
+}
+.tabs__tab:hover:not(:disabled) { transform: translateY(-2px); opacity: 1; }
+.tabs__tab:active:not(:disabled) { transform: none; box-shadow: none; }
+.tabs__tab--active { background: var(--paper); opacity: 1; padding-bottom: 9px; }
+
+/* ——— протокол приёма показаний ——— */
+.protocol { padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 12px; transform: rotate(-0.4deg); }
+.protocol__title {
+  font: 700 2rem/1 var(--title);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0;
+  text-align: center;
+}
+.protocol__lead { margin: 0; text-align: center; color: var(--muted); }
+
+.dropzone {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 100%;
+  padding: 28px 16px;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  background: repeating-linear-gradient(-45deg, transparent 0 14px, rgba(200, 53, 43, 0.06) 14px 28px), #efe0b8;
+  border: 3px dashed var(--ink);
+  border-radius: 12px 6px 14px 8px;
+  box-shadow: none;
+  transform: none;
+}
+.dropzone:hover:not(:disabled), .dropzone--over { background: #fff3c4; transform: none; }
+.dropzone--over { border-color: var(--red); }
+.dropzone__title { font: 700 1.7rem/1 var(--title); text-transform: uppercase; letter-spacing: 0.04em; }
+.dropzone__hint { font: 0.9rem/1.4 var(--hand); color: var(--muted); text-align: center; }
+
+.evidence { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.evidence li {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 6px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 4px 8px 5px 7px;
+  background: #fbf3dc;
+}
+.evidence__name { overflow-wrap: anywhere; min-width: 0; flex: 1; }
+.evidence__size { font-family: var(--hand); color: var(--muted); }
+.evidence__problem { font-family: var(--hand); color: var(--red); width: 100%; order: 3; }
+.evidence__item--bad { background: #f3e2c9; }
+.evidence__item--bad .evidence__name, .evidence__item--bad .evidence__size { opacity: 0.65; text-decoration: line-through; text-decoration-color: var(--red); }
+.evidence__remove {
+  font: 1rem/1 var(--body); padding: 2px 6px; color: var(--ink);
+  background: none; border: 0; box-shadow: none; transform: none;
+}
+.evidence__remove:hover:not(:disabled) { color: var(--red); transform: none; }
+
+.receipt { margin-top: 62px; }
+.receipt__ok { color: var(--stamp-ok); }
+.receipt__no { color: var(--red); }
+
+/* ——— опись ——— */
+.inventory { margin-top: 34px; color: var(--paper); }
+.inventory h2 { font-size: 1.35rem; font-weight: 400; margin: 0 0 8px; }
+.inventory__note { color: rgba(243, 231, 198, 0.7); margin: 0; }
+.inventory__list { margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 4px; }
+.inventory__list li { overflow-wrap: anywhere; }
+.inventory__len { font-family: var(--hand); color: var(--gold); margin-left: 10px; white-space: nowrap; }
+
 footer { margin-top: 44px; text-align: center; color: rgba(243, 231, 198, 0.6); font-size: 1rem; }
 
 /* ——— телефон ——— */

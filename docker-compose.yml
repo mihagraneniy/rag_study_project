@@ -38,7 +38,7 @@ services:
     environment:
       WEAVIATE_HOST: weaviate
     volumes:
-      - ./knowledge_base:/app/knowledge_base:ro
+      - ./knowledge_base:/app/knowledge_base   # на запись: загрузка документов через UI
     depends_on:
       weaviate:
         condition: service_healthy

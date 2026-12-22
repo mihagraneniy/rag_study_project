@@ -17,7 +17,7 @@ services:
       - ./main.py:/app/main.py
       - ./tests:/app/tests
       - ./pyproject.toml:/app/pyproject.toml:ro
-      - ./knowledge_base:/app/knowledge_base:ro
+      - ./knowledge_base:/app/knowledge_base   # на запись: загрузка документов через UI
     environment:
       WATCHFILES_FORCE_POLLING: "true"   # bind mount с Windows не шлёт inotify
 

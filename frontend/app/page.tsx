@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Dossier from "./Dossier";
 import Major, { type Mood } from "./Major";
+import Testimony from "./Testimony";
 import type { RAGAnswer } from "./types";
 
 // Номер «дела» стабилен для одного и того же вопроса
@@ -12,13 +13,17 @@ function caseNumber(text: string): string {
   return String(h).padStart(5, "0");
 }
 
+type Tab = "ask" | "testify";
+
 export default function Home() {
+  const [tab, setTab] = useState<Tab>("ask");
+  const [testifyMood, setTestifyMood] = useState<Mood>("idle");
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<RAGAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const mood: Mood = loading
+  const askMood: Mood = loading
     ? "thinking"
     : error
       ? "shrug"
@@ -27,6 +32,7 @@ export default function Home() {
           ? "found"
           : "shrug"
         : "idle";
+  const mood = tab === "ask" ? askMood : testifyMood;
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
@@ -64,6 +70,29 @@ export default function Home() {
         </div>
       </header>
 
+      <nav className="tabs" aria-label="Разделы">
+        <button
+          type="button"
+          className={`tabs__tab${tab === "ask" ? " tabs__tab--active" : ""}`}
+          aria-current={tab === "ask" ? "page" : undefined}
+          onClick={() => setTab("ask")}
+        >
+          Задать вопрос
+        </button>
+        <button
+          type="button"
+          className={`tabs__tab${tab === "testify" ? " tabs__tab--active" : ""}`}
+          aria-current={tab === "testify" ? "page" : undefined}
+          onClick={() => setTab("testify")}
+        >
+          Дать показания
+        </button>
+      </nav>
+
+      {tab === "testify" ? (
+        <Testimony onMood={setTestifyMood} />
+      ) : (
+        <>
       <form className="paper statement" onSubmit={ask}>
         <label htmlFor="q" className="hand">
           Изложите суть вопроса, гражданин:
@@ -105,6 +134,8 @@ export default function Home() {
             <Dossier key={result.question + result.answer.length} result={result} />
           </div>
         </article>
+      )}
+        </>
       )}
 
       <footer className="hand">Все вопросы фиксируются. Исключительно в учебных целях.</footer>
