@@ -23,7 +23,8 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--wall-dark); }
+/* место под скроллбар зарезервировано всегда: при смене вкладок страница не сдвигается */
+html { background: var(--wall-dark); scrollbar-gutter: stable; }
 
 body {
   margin: 0;
