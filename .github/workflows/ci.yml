@@ -89,7 +89,7 @@ jobs:
       - name: Smoke test через фронтенд
         run: |
           set -eux
-          curl -fsS http://localhost:3000/ | grep -q "RAG"
+          curl -fsS http://localhost:3000/ | grep -q "Товарищ Майор"
           curl -fsS http://localhost:3000/api/health | tee /dev/stderr | grep -q '"weaviate":true'
           curl -fsS -X POST http://localhost:3000/api/ask \
             -H 'content-type: application/json' -d '{"question":"ping"}' | grep -q '"grounded"'

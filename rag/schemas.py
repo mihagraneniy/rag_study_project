@@ -38,3 +38,23 @@ class RAGAnswer(BaseModel):
     answer: str
     sources: list[RetrievedChunk] = []
     grounded: bool = Field(description="False, если релевантного контекста не нашлось")
+
+
+class DocumentInfo(BaseModel):
+    """Строка в описи материалов дела (GET /documents)."""
+
+    document_id: str
+    source_name: str
+    length: int = Field(description="Число символов после очистки")
+
+
+class RejectedFile(BaseModel):
+    source_name: str
+    reason: str = Field(description="Причина отказа, её увидит пользователь")
+
+
+class UploadResult(BaseModel):
+    """Ответ POST /documents. Зеркало UploadResult из frontend/app/types.ts."""
+
+    accepted: list[DocumentInfo] = Field(default_factory=list)
+    rejected: list[RejectedFile] = Field(default_factory=list)
